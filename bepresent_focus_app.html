@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=380, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  /* ─── TOKENS ─────────────────────────────────────────── */
+  :root {
+    --bg:          #0F1117;
+    --surface:     #171B26;
+    --surface-alt: #1E2233;
+    --border:      #272D3F;
+    --text:        #F0EDE8;
+    --text-muted:  #7A7F8E;
+    --text-dim:    #3E4457;
+    --accent:      #8A9E8C;
+    --accent-glow: rgba(138, 158, 140, 0.15);
+    --danger:      #C47A6A;
+
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-ui:      'Inter', system-ui, sans-serif;
+
+    --nav-w: 240px;
+    --radius: 6px;
+    --transition: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* ─── RESET ───────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  .app {
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    flex-direction: column;
+  }
+
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 90px;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .topbar__left,
+  .topbar__right { display: flex; align-items: center; gap: 10px; }
+  .topbar__title { font-family: var(--font-display); font-size: 22px; font-weight: 300; letter-spacing: 0.01em; color: var(--text); }
+  .topbar__date { font-size: 12px; color: var(--text-muted); font-weight: 300; }
+
+  .btn,
+  .nav-btn,
+  .chip,
+  .badge { font-family: var(--font-ui); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all var(--transition);
+    border: none;
+    outline: none;
+    white-space: nowrap;
+  }
+  .btn--ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .btn--ghost:hover {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--text-dim);
+  }
+  .btn--primary {
+    background: var(--accent);
+    color: var(--bg);
+    border: 1px solid var(--accent);
+  }
+  .btn--primary:hover {
+    background: #9DB09F;
+    border-color: #9DB09F;
+  }
+  .btn--icon { padding: 7px 10px; }
+
+  .content {
+    padding: 24px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat-value { font-family: var(--font-display); font-size: 22px; font-weight: 300; color: var(--text); line-height: 1; }
+  .stat-value small { font-size: 13px; color: var(--text-muted); font-family: var(--font-ui); font-weight: 300; }
+
+  .progress-bar-wrap { margin-top: 20px; display: flex; align-items: center; gap: 12px; }
+  .progress-bar { flex: 1; height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-bar__fill { height: 100%; width: 37%; background: var(--accent); border-radius: 2px; transition: width 1s linear; }
+  .progress-label { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+
+  .section-label,
+  .section-title { font-family: var(--font-display); }
+  .section-label { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; }
+
+  .app-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .app-row:last-child { border-bottom: none; }
+  .app-icon { width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .app-info { flex: 1; }
+  .app-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .app-time { font-size: 11px; color: var(--text-muted); }
+  .app-bar-wrap { height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; margin-top: 4px; width: 100%; }
+  .app-bar-fill { height: 100%; border-radius: 2px; }
+
+  .timer-ring-wrap { display: flex; justify-content: center; margin: 24px 0; }
+  .timer-center { text-align: center; position: relative; }
+  #timer-svg { transform: rotate(-90deg); }
+  .timer-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+  .timer-time { font-family: var(--font-display); font-size: 38px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .timer-phase { font-size: 12px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: .08em; }
+  .mode-pills { display: flex; gap: 8px; margin-bottom: 20px; }
+  .mode-pill { flex: 1; padding: 10px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 12px; font-weight: 500; color: var(--text-muted); cursor: pointer; text-align: center; transition: all var(--transition); }
+  .mode-pill.active { border-color: var(--accent); color: var(--accent); background: rgba(138,158,140,.12); }
+  .big-btn { width: 100%; padding: 14px; border-radius: var(--radius); font-size: 16px; font-weight: 600; border: none; cursor: pointer; transition: all var(--transition); margin-bottom: 10px; }
+  .btn-start { background: var(--accent); color: var(--bg); }
+  .btn-start:hover { opacity: .95; }
+  .btn-stop { background: var(--surface-alt); color: var(--text-muted); border: 1px solid var(--border); }
+
+  .session-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .chip { padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--surface-alt); color: var(--text-muted); cursor: pointer; border: 1px solid var(--border); transition: all var(--transition); }
+  .chip.active { background: rgba(138,158,140,.15); color: var(--accent); border-color: rgba(138,158,140,.25); }
+
+  .block-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .block-row:last-child { border-bottom: none; }
+  .toggle-wrap { position: relative; width: 44px; height: 26px; flex-shrink: 0; }
+  .toggle-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .toggle-slider { position: absolute; inset: 0; background: rgba(255,255,255,.12); border-radius: 13px; cursor: pointer; transition: .2s; }
+  .toggle-slider:before { content: ''; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  input:checked + .toggle-slider { background: var(--accent); }
+  input:checked + .toggle-slider:before { transform: translateX(18px); }
+
+  .xp-bar-outer { background: rgba(255,255,255,.08); border-radius: 6px; height: 10px; overflow: hidden; margin-top: 8px; }
+  .xp-bar-inner { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 6px; transition: width .5s ease; }
+
+  .reward-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .reward-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; text-align: center; }
+  .reward-icon { font-size: 28px; margin-bottom: 10px; }
+  .reward-title { font-size: 12px; font-weight: 600; color: var(--text); }
+  .reward-pts { font-size: 11px; color: var(--text-muted); }
+  .reward-locked { opacity: .5; }
+
+  .insight-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .insight-row:last-child { border-bottom: none; }
+  .insight-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .chart-wrap { position: relative; height: 180px; width: 100%; }
+
+  .badge { display: inline-flex; align-items: center; justify-content: center; padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--accent); background: rgba(138,158,140,.12); }
+
+  #nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 8px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px;
+    z-index: 30;
+  }
+  .nav-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: color var(--transition), transform var(--transition);
+  }
+  .nav-btn i { font-size: 18px; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn:hover { color: var(--text); transform: translateY(-1px); }
+
+  .screen-header { background: var(--surface); border-radius: 0 0 20px 20px; padding: 20px 16px 24px; margin: -20px -16px 20px; border-bottom: 1px solid var(--border); }
+
+  @media (max-width: 768px) {
+    .content { padding: 24px 16px 100px; }
+    .topbar { padding: 0 16px; }
+    .stat-grid,
+    .reward-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="app">
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">BePresent — screen time and focus control app</h2>
+<div class="main">
+
+<!-- DASHBOARD -->
+<div id="screen-home" class="screen active">
+  <div class="screen-header">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">today</div>
+        <div style="font-size:20px;font-weight:700;margin-top:2px">Good morning, Alex 👋</div>
+      </div>
+      <div class="avatar">AX</div>
+    </div>
+    <!-- XP row -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <span style="font-size:12px;color:var(--text2)">Level 7 · Focused</span>
+      <span style="font-size:12px;font-weight:600;color:var(--accent)">2,840 XP</span>
+    </div>
+    <div class="xp-bar-outer"><div class="xp-bar-inner" style="width:68%"></div></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:4px">1,160 XP to Level 8</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-label">screen time</div>
+      <div class="stat-val orange" id="total-time">3h 14m</div>
+      <div class="stat-sub">↓ 42m vs yesterday</div>
+      <div class="pbar-wrap"><div class="pbar-fill" style="width:54%;background:var(--accent3)"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">focus time</div>
+      <div class="stat-val green" id="focus-time">1h 40m</div>
+      <div class="stat-sub">Goal: 2h daily</div>
+      <div class="pbar-wrap"><div class="pbar-fill" style="width:83%;background:var(--accent2)"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">pickups</div>
+      <div class="stat-val purple">24</div>
+      <div class="stat-sub">↓ 8 vs average</div>
+      <div class="pbar-wrap"><div class="pbar-fill" style="width:40%;background:var(--accent)"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">streak</div>
+      <div class="stat-val yellow">🔥 7</div>
+      <div class="stat-sub">days in a row</div>
+      <div class="pbar-wrap"><div class="pbar-fill" style="width:70%;background:var(--accent4)"></div></div>
+    </div>
+  </div>
+
+  <!-- Daily goal -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <span class="section-label">daily goal</span>
+      <span class="badge" style="background:rgba(91,224,160,.15);color:var(--accent2)">4h limit</span>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:6px;margin-bottom:8px">
+      <span style="font-size:26px;font-weight:700;color:var(--accent3)">3h 14m</span>
+      <span style="font-size:13px;color:var(--text3);margin-bottom:4px">of 4h used</span>
+    </div>
+    <div class="pbar-wrap" style="height:10px;border-radius:6px">
+      <div class="pbar-fill" style="width:81%;background:var(--accent3);height:100%;border-radius:6px"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px">
+      <span style="font-size:11px;color:var(--text3)">0h</span>
+      <span style="font-size:11px;color:var(--accent3);font-weight:600">46m remaining</span>
+      <span style="font-size:11px;color:var(--text3)">4h</span>
+    </div>
+  </div>
+
+  <!-- Hourly chart -->
+  <div class="card">
+    <div class="section-label" style="margin-bottom:14px">hourly usage today</div>
+    <div class="chart-wrap"><canvas id="hourlyChart" role="img" aria-label="Hourly screen time today">Hourly screen time data.</canvas></div>
+  </div>
+
+  <!-- Top apps quick view -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <span class="section-label">top apps</span>
+      <button onclick="nav('stats')" style="background:none;border:none;color:var(--accent);font-size:12px;cursor:pointer">See all →</button>
+    </div>
+    <div id="top-apps-list"></div>
+  </div>
+</div>
+
+<!-- FOCUS TIMER -->
+<div id="screen-focus" class="screen">
+  <div class="topbar" style="margin-bottom:16px">
+    <div style="font-size:20px;font-weight:700">Focus</div>
+    <div class="badge" style="background:rgba(124,92,252,.15);color:var(--accent)" id="session-count-badge">0 today</div>
+  </div>
+
+  <!-- Mode pills -->
+  <div class="mode-pills">
+    <div class="mode-pill active" onclick="setMode(this,'pomodoro',25,5)">Pomodoro</div>
+    <div class="mode-pill" onclick="setMode(this,'deep',50,10)">Deep Work</div>
+    <div class="mode-pill" onclick="setMode(this,'short',15,3)">Quick</div>
+  </div>
+
+  <!-- Timer ring -->
+  <div class="timer-ring-wrap">
+    <div class="timer-center">
+      <svg id="timer-svg" width="200" height="200" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10"/>
+        <circle id="timer-ring" cx="100" cy="100" r="88" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"
+          stroke-dasharray="553" stroke-dashoffset="0" style="transition:stroke-dashoffset .5s ease,stroke .3s"/>
+      </svg>
+      <div class="timer-label">
+        <div class="timer-time" id="timer-display">25:00</div>
+        <div class="timer-phase" id="timer-phase">Focus</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duration chips -->
+  <div style="margin-bottom:16px">
+    <div class="section-label">duration</div>
+    <div class="session-chips" id="duration-chips">
+      <div class="chip active" onclick="setDuration(this,15)">15 min</div>
+      <div class="chip" onclick="setDuration(this,25)">25 min</div>
+      <div class="chip" onclick="setDuration(this,45)">45 min</div>
+      <div class="chip" onclick="setDuration(this,60)">60 min</div>
+    </div>
+  </div>
+
+  <button class="big-btn btn-start" id="start-btn" onclick="toggleTimer()">Start Focus</button>
+  <button class="big-btn btn-stop" id="reset-btn" onclick="resetTimer()" style="display:none">End Session</button>
+
+  <!-- Blocking -->
+  <div class="card" style="margin-top:4px">
+    <div class="section-label" style="margin-bottom:8px">block during session</div>
+    <div id="block-list"></div>
+  </div>
+
+  <!-- Session history -->
+  <div class="card">
+    <div class="section-label" style="margin-bottom:8px">today's sessions</div>
+    <div id="session-history"></div>
+  </div>
+</div>
+
+<!-- STATS / USAGE -->
+<div id="screen-stats" class="screen">
+  <div class="topbar" style="margin-bottom:16px">
+    <div style="font-size:20px;font-weight:700">Usage Stats</div>
+    <div style="display:flex;gap:8px">
+      <button class="chip active" id="period-day" onclick="setPeriod('day',this)">Day</button>
+      <button class="chip" id="period-week" onclick="setPeriod('week',this)" style="background:var(--card2);color:var(--text2)">Week</button>
+    </div>
+  </div>
+
+  <!-- Weekly chart -->
+  <div class="card">
+    <div class="section-label" style="margin-bottom:14px" id="stats-chart-label">daily screen time this week</div>
+    <div class="chart-wrap"><canvas id="weeklyChart" role="img" aria-label="Weekly screen time bar chart">Weekly screen time data.</canvas></div>
+  </div>
+
+  <!-- Category breakdown -->
+  <div class="card">
+    <div class="section-label" style="margin-bottom:14px">by category</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">
+      <div style="height:140px;position:relative"><canvas id="catChart" role="img" aria-label="Category breakdown pie chart">Category time breakdown.</canvas></div>
+      <div style="display:flex;flex-direction:column;justify-content:center;gap:8px" id="cat-legend"></div>
+    </div>
+  </div>
+
+  <!-- App breakdown -->
+  <div class="card">
+    <div class="section-label" style="margin-bottom:8px">app breakdown</div>
+    <div id="full-app-list"></div>
+  </div>
+
+  <!-- Insights -->
+  <div class="card">
+    <div class="section-label" style="margin-bottom:8px">insights</div>
+    <div id="insights-list"></div>
+  </div>
+</div>
+
+<!-- REWARDS -->
+<div id="screen-rewards" class="screen">
+  <div class="screen-header">
+    <div class="topbar">
+      <div style="font-size:20px;font-weight:700">Rewards</div>
+      <div class="badge" style="background:rgba(255,209,102,.15);color:var(--accent4);font-size:13px;padding:5px 12px">🪙 2,840 pts</div>
+    </div>
+    <!-- Level card -->
+    <div style="background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.25);border-radius:var(--r);padding:14px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="font-size:32px">🧘</div>
+        <div>
+          <div style="font-weight:700;font-size:16px">Level 7 · <span style="color:var(--accent)">Focused</span></div>
+          <div style="font-size:12px;color:var(--text2)">2,840 / 4,000 XP to next level</div>
+        </div>
+      </div>
+      <div class="xp-bar-outer" style="height:12px;border-radius:6px">
+        <div class="xp-bar-inner" style="width:71%;height:100%;border-radius:6px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Streak -->
+  <div class="card" style="text-align:center;padding:20px">
+    <div class="streak-flame">🔥</div>
+    <div style="font-size:36px;font-weight:800;margin:6px 0">7</div>
+    <div style="color:var(--text2);font-size:13px">day streak — keep it up!</div>
+    <div style="margin-top:14px;display:flex;gap:6px;justify-content:center" id="streak-dots"></div>
+  </div>
+
+  <!-- Badges -->
+  <div class="section-label" style="margin-bottom:10px">badges earned</div>
+  <div class="reward-grid" id="badges-grid"></div>
+
+  <!-- Challenges -->
+  <div class="section-label" style="margin-top:16px;margin-bottom:10px">active challenges</div>
+  <div id="challenges-list"></div>
+</div>
+
+<!-- SETTINGS / GOALS -->
+<div id="screen-goals" class="screen">
+  <div class="topbar" style="margin-bottom:16px">
+    <div style="font-size:20px;font-weight:700">Goals & Settings</div>
+  </div>
+
+  <div class="section-label" style="margin-bottom:10px">daily screen time limit</div>
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <span style="font-size:13px;color:var(--text2)">Max screen time</span>
+      <span style="font-size:16px;font-weight:700;color:var(--accent3)" id="limit-display">4h 0m</span>
+    </div>
+    <input type="range" min="1" max="12" value="4" step="1" id="limit-slider" oninput="updateLimit(this.value)" style="width:100%">
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:4px"><span>1h</span><span>12h</span></div>
+  </div>
+
+  <div class="section-label" style="margin-top:16px;margin-bottom:10px">daily focus goal</div>
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <span style="font-size:13px;color:var(--text2)">Focus minutes per day</span>
+      <span style="font-size:16px;font-weight:700;color:var(--accent2)" id="focus-goal-display">120m</span>
+    </div>
+    <input type="range" min="15" max="240" value="120" step="15" id="focus-goal-slider" oninput="updateFocusGoal(this.value)" style="width:100%">
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:4px"><span>15m</span><span>240m</span></div>
+  </div>
+
+  <div class="section-label" style="margin-top:16px;margin-bottom:10px">notifications</div>
+  <div class="card">
+    <div id="notif-settings"></div>
+  </div>
+
+  <div class="section-label" style="margin-top:16px;margin-bottom:10px">app limits</div>
+  <div class="card">
+    <div id="app-limits-list"></div>
+  </div>
+
+  <div style="margin-top:16px;margin-bottom:10px" class="section-label">weekly report</div>
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <div style="width:40px;height:40px;border-radius:12px;background:rgba(124,92,252,.15);display:flex;align-items:center;justify-content:center;font-size:20px">📊</div>
+      <div>
+        <div style="font-weight:600;font-size:14px">This Week's Report</div>
+        <div style="font-size:12px;color:var(--text2)">June 5–11, 2026</div>
+      </div>
+    </div>
+    <div id="weekly-report"></div>
+  </div>
+</div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div id="nav">
+  <button class="nav-btn active" id="nb-home" onclick="nav('home')"><i class="ti ti-home"></i>Home</button>
+  <button class="nav-btn" id="nb-focus" onclick="nav('focus')"><i class="ti ti-clock"></i>Focus</button>
+  <button class="nav-btn" id="nb-stats" onclick="nav('stats')"><i class="ti ti-chart-bar"></i>Stats</button>
+  <button class="nav-btn" id="nb-rewards" onclick="nav('rewards')"><i class="ti ti-award"></i>Rewards</button>
+  <button class="nav-btn" id="nb-goals" onclick="nav('goals')"><i class="ti ti-settings"></i>Goals</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const APPS = [
+  {name:'Instagram',icon:'📸',color:'#E1306C',cat:'Social',time:68,limit:60},
+  {name:'YouTube',icon:'▶️',color:'#FF0000',cat:'Entertainment',time:52,limit:60},
+  {name:'TikTok',icon:'🎵',color:'#69C9D0',cat:'Social',time:41,limit:30},
+  {name:'Twitter',icon:'🐦',color:'#1DA1F2',cat:'Social',time:28,limit:30},
+  {name:'WhatsApp',icon:'💬',color:'#25D366',cat:'Messaging',time:22,limit:null},
+  {name:'Slack',icon:'💼',color:'#4A154B',cat:'Productivity',time:18,limit:null},
+  {name:'Gmail',icon:'📧',color:'#EA4335',cat:'Productivity',time:12,limit:null},
+  {name:'Safari',icon:'🌐',color:'#006CFF',cat:'Browsing',time:31,limit:null},
+];
+const HOURLY=[0,0,2,0,1,5,12,18,22,28,35,40,28,22,18,30,42,38,25,18,10,8,5,2];
+const WEEK_DATA=[245,310,198,422,287,194,214];
+const WEEK_LABELS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const CATS=[{name:'Social',mins:137,color:'#7C5CFC'},{name:'Entertainment',mins:52,color:'#FF7A59'},{name:'Browsing',mins:31,color:'#5BE0A0'},{name:'Productivity',mins:30,color:'#FFD166'},{name:'Messaging',mins:22,color:'#4FC3F7'}];
+const BADGES=[
+  {icon:'🎯',name:'First Focus',pts:'50 pts',locked:false},
+  {icon:'🔥',name:'7-Day Streak',pts:'200 pts',locked:false},
+  {icon:'🧘',name:'Deep Worker',pts:'150 pts',locked:false},
+  {icon:'📵',name:'Detox Day',pts:'300 pts',locked:false},
+  {icon:'🏆',name:'30-Day Legend',pts:'500 pts',locked:true},
+  {icon:'🌙',name:'Night Owl Free',pts:'250 pts',locked:true},
+  {icon:'⚡',name:'Speed Demon',pts:'100 pts',locked:true},
+  {icon:'🌱',name:'Mindful Month',pts:'400 pts',locked:true},
+];
+const CHALLENGES=[
+  {title:'No Social Before Noon',desc:'Avoid social apps until 12pm',pts:100,progress:75,icon:'☀️'},
+  {title:'2h Focus Today',desc:'Complete 2 hours of focus sessions',pts:150,progress:83,icon:'🎯'},
+  {title:'Stay Under 4h',desc:'Keep total screen time under 4 hours',pts:80,progress:81,icon:'📱'},
+];
+const NOTIFS=[
+  {label:'Daily goal reminders',on:true},
+  {label:'Focus session complete',on:true},
+  {label:'App limit warnings',on:true},
+  {label:'Weekly report ready',on:false},
+  {label:'Streak reminders',on:true},
+];
+
+let currentScreen='home';
+let timerInterval=null;
+let timerRunning=false;
+let timerSeconds=25*60;
+let timerTotal=25*60;
+let timerPhase='focus';
+let sessionCount=0;
+let blockStates={Instagram:true,TikTok:true,Twitter:false,YouTube:false};
+let sessions=[];
+let period='day';
+
+function nav(s){
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('screen-'+s).classList.add('active');
+  document.getElementById('nb-'+s).classList.add('active');
+  currentScreen=s;
+  if(s==='stats')renderStats();
+  if(s==='rewards')renderRewards();
+  if(s==='goals')renderGoals();
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function fmtMin(m){const h=Math.floor(m/60),min=m%60;return h?`${h}h ${min}m`:`${min}m`}
+
+/* TIMER */
+function setMode(el,mode,work,_brk){
+  document.querySelectorAll('.mode-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  if(!timerRunning){
+    const mins=work;
+    timerSeconds=mins*60;timerTotal=mins*60;
+    updateTimerDisplay();
+  }
+}
+function setDuration(el,mins){
+  document.querySelectorAll('#duration-chips .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  if(!timerRunning){timerSeconds=mins*60;timerTotal=mins*60;updateTimerDisplay();}
+}
+function updateTimerDisplay(){
+  const m=Math.floor(timerSeconds/60),s=timerSeconds%60;
+  document.getElementById('timer-display').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const ring=document.getElementById('timer-ring');
+  const circ=553;
+  const prog=timerSeconds/timerTotal;
+  ring.style.strokeDashoffset=String(Math.round(circ*(1-prog)));
+  ring.style.stroke=timerPhase==='focus'?'var(--accent)':'var(--accent2)';
+}
+function toggleTimer(){
+  if(timerRunning){
+    clearInterval(timerInterval);timerRunning=false;
+    document.getElementById('start-btn').textContent='Resume Focus';
+  } else {
+    timerRunning=true;
+    document.getElementById('start-btn').textContent='Pause';
+    document.getElementById('reset-btn').style.display='block';
+    timerInterval=setInterval(()=>{
+      timerSeconds--;
+      updateTimerDisplay();
+      if(timerSeconds<=0){
+        clearInterval(timerInterval);timerRunning=false;
+        sessionCount++;
+        const mins=Math.round(timerTotal/60);
+        sessions.unshift({time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),mins,type:timerPhase});
+        document.getElementById('session-count-badge').textContent=`${sessionCount} today`;
+        document.getElementById('start-btn').textContent='Start Focus';
+        document.getElementById('reset-btn').style.display='none';
+        timerPhase='break';
+        timerSeconds=5*60;timerTotal=5*60;
+        document.getElementById('timer-phase').textContent='Break';
+        renderSessionHistory();
+        showToast(`+${Math.round(mins*0.8)} XP earned! 🎉`);
+        updateTimerDisplay();
+      }
+    },1000);
+  }
+}
+function resetTimer(){
+  clearInterval(timerInterval);timerRunning=false;
+  timerPhase='focus';
+  const active=document.querySelector('#duration-chips .chip.active');
+  const mins=active?parseInt(active.textContent):25;
+  timerSeconds=mins*60;timerTotal=mins*60;
+  document.getElementById('timer-phase').textContent='Focus';
+  document.getElementById('start-btn').textContent='Start Focus';
+  document.getElementById('reset-btn').style.display='none';
+  updateTimerDisplay();
+}
+
+function renderBlockList(){
+  const el=document.getElementById('block-list');
+  const social=['Instagram','TikTok','Twitter','YouTube'];
+  el.innerHTML=social.map(a=>{
+    const app=APPS.find(x=>x.name===a);
+    const checked=blockStates[a]?'checked':'';
+    return `<div class="block-row"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:18px">${app.icon}</span><span style="font-size:13px;font-weight:500">${a}</span></div><label class="toggle-wrap"><input type="checkbox" ${checked} onchange="blockStates['${a}']=this.checked"><span class="toggle-slider"></span></label></div>`;
+  }).join('');
+}
+
+function renderSessionHistory(){
+  const el=document.getElementById('session-history');
+  if(!sessions.length){el.innerHTML=`<div style="color:var(--text3);font-size:13px;padding:8px 0">No sessions yet today</div>`;return;}
+  el.innerHTML=sessions.slice(0,5).map(s=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:8px"><span style="font-size:16px">${s.type==='focus'?'🎯':'☕'}</span><div><div style="font-size:13px;font-weight:500">${s.type==='focus'?'Focus':'Break'} · ${s.mins}m</div><div style="font-size:11px;color:var(--text3)">${s.time}</div></div></div>
+      <span class="badge" style="background:rgba(91,224,160,.12);color:var(--accent2)">+${Math.round(s.mins*0.8)} XP</span>
+    </div>`).join('');
+}
+
+/* TOP APPS (home) */
+function renderTopApps(){
+  const el=document.getElementById('top-apps-list');
+  const top=APPS.slice(0,4);
+  const maxT=Math.max(...top.map(a=>a.time));
+  el.innerHTML=top.map(a=>{
+    const over=a.limit&&a.time>a.limit;
+    return `<div class="app-row"><div class="app-icon" style="background:${a.color}20">${a.icon}</div><div class="app-info"><div class="app-name">${a.name}</div><div class="app-time">${fmtMin(a.time)}${a.limit?` · limit ${fmtMin(a.limit)}`:''}</div><div class="app-bar-wrap"><div class="app-bar-fill" style="width:${Math.round(a.time/maxT*100)}%;background:${over?'var(--accent3)':a.color}"></div></div></div>${over?`<span class="badge" style="background:rgba(255,122,89,.15);color:var(--accent3)">Over</span>`:''}</div>`;
+  }).join('');
+}
+
+/* STATS */
+function renderStats(){
+  renderFullAppList();
+  renderInsights();
+  renderCatLegend();
+  renderStatsCharts();
+}
+function setPeriod(p,el){
+  period=p;
+  document.querySelectorAll('#screen-stats .chip').forEach(c=>{c.classList.remove('active');c.style.background='var(--card2)';c.style.color='var(--text2)'});
+  el.classList.add('active');el.style.background='rgba(124,92,252,.2)';el.style.color='var(--accent)';
+  document.getElementById('stats-chart-label').textContent=p==='day'?'daily screen time this week':'weekly screen time trend';
+  if(window._weeklyChart)window._weeklyChart.destroy();
+  renderWeeklyChart();
+}
+function renderStatsCharts(){
+  if(window._catChart)window._catChart.destroy();
+  window._catChart=new Chart(document.getElementById('catChart'),{
+    type:'doughnut',
+    data:{labels:CATS.map(c=>c.name),datasets:[{data:CATS.map(c=>c.mins),backgroundColor:CATS.map(c=>c.color),borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'65%'}
+  });
+  renderWeeklyChart();
+}
+function renderWeeklyChart(){
+  const ctx=document.getElementById('weeklyChart');
+  if(window._weeklyChart)window._weeklyChart.destroy();
+  window._weeklyChart=new Chart(ctx,{
+    type:'bar',
+    data:{labels:WEEK_LABELS,datasets:[{data:WEEK_DATA,backgroundColor:WEEK_DATA.map(v=>v===Math.max(...WEEK_DATA)?'rgba(255,122,89,0.8)':'rgba(124,92,252,0.5)'),borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6B6E7E',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#6B6E7E',font:{size:11},callback:v=>`${Math.round(v/60)}h`}}}}
+  });
+}
+function renderCatLegend(){
+  document.getElementById('cat-legend').innerHTML=CATS.map(c=>`
+    <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:${c.color};display:inline-block;flex-shrink:0"></span><span style="font-size:11px;color:var(--text2)">${c.name}</span><span style="font-size:11px;color:var(--text3);margin-left:auto">${fmtMin(c.mins)}</span></div>`).join('');
+}
+function renderFullAppList(){
+  const el=document.getElementById('full-app-list');
+  const maxT=Math.max(...APPS.map(a=>a.time));
+  el.innerHTML=APPS.map(a=>{
+    const over=a.limit&&a.time>a.limit;
+    return `<div class="app-row"><div class="app-icon" style="background:${a.color}20">${a.icon}</div><div class="app-info"><div class="app-name">${a.name}</div><div class="app-time">${fmtMin(a.time)} · ${a.cat}</div><div class="app-bar-wrap"><div class="app-bar-fill" style="width:${Math.round(a.time/maxT*100)}%;background:${over?'var(--accent3)':a.color}"></div></div></div>${over?`<span class="badge" style="background:rgba(255,122,89,.15);color:var(--accent3)">+${a.time-a.limit}m over</span>`:''}</div>`;
+  }).join('');
+}
+function renderInsights(){
+  const insights=[
+    {color:'#7C5CFC',text:'Your peak usage is between 4–6pm. Try scheduling a focus session then.'},
+    {color:'#FF7A59',text:'Instagram usage is 8m over your daily limit.'},
+    {color:'#5BE0A0',text:'You focused 40% more on days you started before 9am.'},
+    {color:'#FFD166',text:'Your screen time is 22% lower than last week. Great progress!'},
+  ];
+  document.getElementById('insights-list').innerHTML=insights.map(i=>`
+    <div class="insight-row"><div class="insight-dot" style="background:${i.color}"></div><div style="font-size:13px;color:var(--text2)">${i.text}</div></div>`).join('');
+}
+
+/* REWARDS */
+function renderRewards(){
+  const dots=document.getElementById('streak-dots');
+  dots.innerHTML=Array.from({length:7},(_,i)=>`<div style="width:28px;height:28px;border-radius:50%;background:${i<7?'var(--accent4)':'rgba(255,255,255,0.1)'};display:flex;align-items:center;justify-content:center;font-size:13px">${i<7?'✓':''}</div>`).join('');
+  document.getElementById('badges-grid').innerHTML=BADGES.map(b=>`
+    <div class="reward-card ${b.locked?'reward-locked':''}">
+      <div class="reward-icon">${b.icon}</div>
+      <div class="reward-title">${b.name}</div>
+      <div class="reward-pts">${b.pts}</div>
+      ${b.locked?`<div style="font-size:10px;color:var(--text3);margin-top:4px">🔒 locked</div>`:''}
+    </div>`).join('');
+  document.getElementById('challenges-list').innerHTML=CHALLENGES.map(c=>`
+    <div class="card" style="margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <span style="font-size:22px">${c.icon}</span>
+        <div style="flex:1"><div style="font-weight:600;font-size:13px">${c.title}</div><div style="font-size:11px;color:var(--text3)">${c.desc}</div></div>
+        <span class="badge" style="background:rgba(255,209,102,.15);color:var(--accent4)">+${c.pts}</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><span style="font-size:11px;color:var(--text3)">Progress</span><span style="font-size:11px;font-weight:600;color:var(--accent)">${c.progress}%</span></div>
+      <div class="pbar-wrap" style="height:8px;border-radius:4px"><div class="pbar-fill" style="width:${c.progress}%;background:var(--accent);height:100%;border-radius:4px"></div></div>
+    </div>`).join('');
+}
+
+/* GOALS */
+function renderGoals(){
+  renderNotifSettings();
+  renderAppLimits();
+  renderWeeklyReport();
+}
+function updateLimit(v){document.getElementById('limit-display').textContent=`${v}h 0m`;}
+function updateFocusGoal(v){document.getElementById('focus-goal-display').textContent=`${v}m`;}
+function renderNotifSettings(){
+  document.getElementById('notif-settings').innerHTML=NOTIFS.map(n=>`
+    <div class="block-row"><span style="font-size:13px;color:var(--text)">${n.label}</span><label class="toggle-wrap"><input type="checkbox" ${n.on?'checked':''}><span class="toggle-slider"></span></label></div>`).join('');
+}
+function renderAppLimits(){
+  document.getElementById('app-limits-list').innerHTML=APPS.filter(a=>a.limit).map(a=>`
+    <div class="block-row"><div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">${a.icon}</span><div><div style="font-size:13px;font-weight:500">${a.name}</div><div style="font-size:11px;color:var(--text3)">Limit: ${fmtMin(a.limit)}</div></div></div><span class="badge" style="background:${a.time>a.limit?'rgba(255,122,89,.15)':'rgba(91,224,160,.12)'};color:${a.time>a.limit?'var(--accent3)':'var(--accent2)'}">${fmtMin(a.time)} used</span></div>`).join('');
+}
+function renderWeeklyReport(){
+  const total=WEEK_DATA.reduce((a,b)=>a+b,0);
+  const avg=Math.round(total/7);
+  const best=Math.min(...WEEK_DATA);
+  document.getElementById('weekly-report').innerHTML=`
+    <div class="stat-grid" style="margin-bottom:0">
+      <div class="stat-card"><div class="stat-label">total</div><div class="stat-val orange">${fmtMin(Math.round(total/60*60))}</div><div class="stat-sub">this week</div></div>
+      <div class="stat-card"><div class="stat-label">daily avg</div><div class="stat-val purple">${fmtMin(avg)}</div><div class="stat-sub">per day</div></div>
+      <div class="stat-card"><div class="stat-label">best day</div><div class="stat-val green">${fmtMin(best)}</div><div class="stat-sub">${WEEK_LABELS[WEEK_DATA.indexOf(best)]}</div></div>
+      <div class="stat-card"><div class="stat-label">goals met</div><div class="stat-val yellow">5/7</div><div class="stat-sub">days under limit</div></div>
+    </div>`;
+}
+
+/* HOURLY CHART (home) */
+function renderHourlyChart(){
+  const ctx=document.getElementById('hourlyChart');
+  const now=new Date().getHours();
+  const labels=Array.from({length:24},(_,i)=>i%4===0?`${i}:00`:'');
+  new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[{data:HOURLY,backgroundColor:HOURLY.map((_,i)=>i<=now?'rgba(124,92,252,0.7)':'rgba(255,255,255,0.08)'),borderRadius:4,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6B6E7E',font:{size:10}}},y:{display:false}}}
+  });
+}
+
+/* INIT */
+renderTopApps();
+renderBlockList();
+renderSessionHistory();
+renderHourlyChart();
+updateTimerDisplay();
+</script>
+</body>
+</html>
